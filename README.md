@@ -21,3 +21,22 @@ A simple, private daily goal and gratitude tracker. It's plain HTML, CSS and Jav
 Open `index.html` in a browser, or host it free with GitHub Pages (Settings → Pages → deploy from branch).
 
 Data is stored in your browser's `localStorage`, so it stays on that one device and browser. Use **Export** regularly to keep a backup, and **Import** to move to another device.
+
+## Email reminders
+A scheduled GitHub Actions job (`.github/workflows/reminders.yml`) emails you every evening (India time):
+- **~7:57 PM:** review today and write your gratitudes
+- **~9:57 PM:** plan tomorrow's goals
+
+GitHub can delay scheduled runs by several minutes, and occasionally longer.
+
+### Setup (one time)
+1. Turn on 2-Step Verification for your Google account, then create an **App Password** at https://myaccount.google.com/apppasswords.
+2. In this repo, go to **Settings → Secrets and variables → Actions** and add these **secrets**:
+   - `GMAIL_ADDRESS`: the Gmail address that sends the emails
+   - `GMAIL_APP_PASSWORD`: the 16-character app password
+   - `REMINDER_TO` (optional): where to send the emails, if not the same address
+3. (Optional) Under the **Variables** tab, add `TRACKER_URL` with your tracker's link. The emails will then include it.
+4. Test it: go to **Actions → Daily reminders → Run workflow** and pick `review` or `plan`.
+
+To change the times, edit the `cron` lines in the workflow. They use UTC, which is IST minus 5:30. If you change the second one, also update the matching string in the `KIND:` line.
+GitHub turns off scheduled workflows in public repos after 60 days without any commits. If the emails stop, re-enable the workflow from the Actions tab.

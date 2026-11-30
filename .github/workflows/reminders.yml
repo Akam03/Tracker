@@ -1,0 +1,33 @@
+name: Daily reminders
+
+on:
+  schedule:
+    # GitHub cron uses UTC. India (IST) = UTC+5:30.
+    # Times are a few minutes before the half hour because GitHub delays jobs at busy times.
+    - cron: "27 14 * * *" # ~7:57 PM IST: review today
+    - cron: "27 16 * * *" # ~9:57 PM IST: plan tomorrow
+  workflow_dispatch: # lets you send a test email from the Actions tab
+    inputs:
+      kind:
+        description: "Which reminder to send"
+        type: choice
+        options: [review, plan]
+        default: review
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send reminder email
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          REMINDER_TO: ${{ secrets.REMINDER_TO }}
+          TRACKER_URL: ${{ vars.TRACKER_URL }}
+          KIND: ${{ github.event_name == 'workflow_dispatch' && inputs.kind || (github.event.schedule == '27 16 * * *' && 'plan' || 'review') }}
+        run: python3 scripts/send_reminder.py "$KIND"
