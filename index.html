@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Daily Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◎</span>
+      <h1>Daily Tracker</h1>
+    </div>
+    <div class="actions">
+      <button id="btn-today" class="ghost" title="Jump to today (T)">Today</button>
+      <button id="btn-export" class="ghost" title="Download a backup of all your data">Export</button>
+      <label class="ghost button" title="Restore from a backup file">
+        Import<input id="file-import" type="file" accept="application/json" hidden />
+      </label>
+      <button id="btn-theme" class="ghost" title="Toggle dark mode" aria-label="Toggle dark mode">🌓</button>
+    </div>
+  </header>
+
+  <div id="nudge" class="nudge" hidden></div>
+
+  <main class="layout">
+    <!-- LEFT: calendar + stats -->
+    <aside class="sidebar">
+      <section class="card calendar">
+        <div class="cal-head">
+          <button id="cal-prev" class="icon" aria-label="Previous month">‹</button>
+          <h2 id="cal-title"></h2>
+          <button id="cal-next" class="icon" aria-label="Next month">›</button>
+        </div>
+        <div class="cal-dow">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+        </div>
+        <div id="cal-grid" class="cal-grid"></div>
+        <div class="legend">
+          <span><i class="sw s0"></i>Planned</span>
+          <span><i class="sw s1"></i>&lt;50%</span>
+          <span><i class="sw s2"></i>50–99%</span>
+          <span><i class="sw s3"></i>100%</span>
+          <span><b class="heart">♥</b> Gratitude</span>
+        </div>
+      </section>
+
+      <section class="card stats">
+        <h3>Your progress</h3>
+        <div class="stat-row">
+          <div class="stat"><b id="st-plan-streak">0</b><small>day planning streak</small></div>
+          <div class="stat"><b id="st-grat-streak">0</b><small>day gratitude streak</small></div>
+          <div class="stat"><b id="st-rate">–</b><small>completion (30 days)</small></div>
+        </div>
+        <h4>Last 7 days</h4>
+        <div id="week-chart" class="week-chart"></div>
+        <h4>By category (30 days)</h4>
+        <div id="cat-chart" class="cat-chart"></div>
+      </section>
+
+      <section class="card memory" id="memory-card" hidden>
+        <h3>A gratitude from the past</h3>
+        <p id="memory-text"></p>
+        <small id="memory-date"></small>
+        <button id="memory-next" class="link">Show another</button>
+      </section>
+    </aside>
+
+    <!-- RIGHT: selected day -->
+    <section class="day">
+      <div class="day-head">
+        <button id="day-prev" class="icon" aria-label="Previous day (←)">‹</button>
+        <div>
+          <h2 id="day-title"></h2>
+          <p id="day-sub" class="muted"></p>
+        </div>
+        <button id="day-next" class="icon" aria-label="Next day (→)">›</button>
+      </div>
+
+      <!-- Goals -->
+      <section class="card">
+        <div class="section-head">
+          <h3>🎯 Goals</h3>
+          <span id="goal-progress" class="pill"></span>
+        </div>
+        <p class="hint" id="goal-hint"></p>
+        <form id="goal-form" class="goal-form" autocomplete="off">
+          <input id="goal-input" type="text" placeholder="Add a goal… (Enter to add)" maxlength="200" />
+          <select id="goal-cat" aria-label="Category"></select>
+          <button type="submit">Add</button>
+        </form>
+        <ul id="goal-list" class="goal-list"></ul>
+        <div class="goal-actions">
+          <button id="btn-carry" class="ghost small" hidden>Move unfinished to next day →</button>
+          <button id="btn-copy-prev" class="ghost small" hidden>Copy unfinished from previous day</button>
+        </div>
+      </section>
+
+      <!-- Gratitude -->
+      <section class="card">
+        <div class="section-head">
+          <h3>🙏 3 things I'm grateful for</h3>
+          <span id="grat-progress" class="pill"></span>
+        </div>
+        <div class="grat-list">
+          <label><span>1</span><input data-grat="0" type="text" placeholder="Something that made today better…" maxlength="300" /></label>
+          <label><span>2</span><input data-grat="1" type="text" placeholder="Someone you appreciate…" maxlength="300" /></label>
+          <label><span>3</span><input data-grat="2" type="text" placeholder="A small, simple thing…" maxlength="300" /></label>
+        </div>
+      </section>
+
+      <!-- Reflection -->
+      <section class="card">
+        <div class="section-head"><h3>🌙 End-of-day reflection</h3></div>
+        <div class="ratings">
+          <div>
+            <small>Mood</small>
+            <div class="scale" data-scale="mood">
+              <button data-v="1" title="Rough">😞</button>
+              <button data-v="2" title="Meh">😕</button>
+              <button data-v="3" title="Okay">😐</button>
+              <button data-v="4" title="Good">🙂</button>
+              <button data-v="5" title="Great">😄</button>
+            </div>
+          </div>
+          <div>
+            <small>Energy</small>
+            <div class="scale" data-scale="energy">
+              <button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button>
+            </div>
+          </div>
+        </div>
+        <label class="field"><small>Today's biggest win</small>
+          <input data-field="win" type="text" maxlength="300" placeholder="What are you proud of?" />
+        </label>
+        <label class="field"><small>One lesson / what I'd do differently</small>
+          <input data-field="lesson" type="text" maxlength="300" placeholder="What did today teach you?" />
+        </label>
+        <label class="field"><small>Notes</small>
+          <textarea data-field="notes" rows="3" maxlength="4000" placeholder="Anything else on your mind…"></textarea>
+        </label>
+      </section>
+      <p class="saved muted" id="saved-indicator">All changes saved on this device.</p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
