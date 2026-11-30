@@ -15,8 +15,18 @@ from email.message import EmailMessage
 IST = timezone(timedelta(hours=5, minutes=30))
 
 KIND = sys.argv[1] if len(sys.argv) > 1 else "review"
-sender = os.environ["GMAIL_ADDRESS"].strip()
-password = os.environ["GMAIL_APP_PASSWORD"].replace(" ", "")
+sender = (os.environ.get("GMAIL_ADDRESS") or "").strip()
+password = (os.environ.get("GMAIL_APP_PASSWORD") or "").replace(" ", "")
+
+missing = [n for n, v in (("GMAIL_ADDRESS", sender), ("GMAIL_APP_PASSWORD", password)) if not v]
+if missing:
+    sys.exit(
+        "Missing secret(s): " + ", ".join(missing) + ".\n"
+        "Add them under Settings -> Secrets and variables -> Actions -> 'Secrets' tab -> "
+        "'New repository secret' (not the Variables tab, not an Environment secret)."
+    )
+if len(password) != 16:
+    print("Warning: GMAIL_APP_PASSWORD is not 16 characters. Use a Google App Password, not your normal password.")
 to = (os.environ.get("REMINDER_TO") or "").strip() or sender
 url = (os.environ.get("TRACKER_URL") or "").strip()
 
@@ -57,8 +67,14 @@ msg["From"] = f"Daily Tracker <{sender}>"
 msg["To"] = to
 msg.set_content("\n".join(lines))
 
-with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
-    smtp.login(sender, password)
-    smtp.send_message(msg)
+try:
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
+        smtp.login(sender, password)
+        smtp.send_message(msg)
+except smtplib.SMTPAuthenticationError:
+    sys.exit(
+        "Gmail rejected the login. Check that GMAIL_ADDRESS is correct and GMAIL_APP_PASSWORD is an "
+        "App Password from https://myaccount.google.com/apppasswords (2-Step Verification must be on)."
+    )
 
 print(f"Sent '{KIND}' reminder.")
